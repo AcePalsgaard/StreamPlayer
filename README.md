@@ -10,7 +10,7 @@ These are the main concerns:
 - Upgrade 3. party libraries for (32k aacPlus) - if available or even possible. Or maybe find a newer one.
 - For this I have a test your internet method that I think some users has reported not working correctly and getting no sound. For what ever reason.
 - A privacy declaration is required - I'm guessing a menuitem link in the settings should suffice. Read for details further down: 
-- Removed the add block
+- Remove the add block and all signs of Google Ads SDK
 - Clean up the UI so it fits newer models
 - Add media button controls for start, stop, next and previous station.
 
