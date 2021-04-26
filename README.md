@@ -7,12 +7,26 @@ Most things are handled and it turned out I just needed to answer a bunch of que
 
 These are the main concerns:
 
-- Upgrade 3. party libraries for (32k aacPlus) - if available or even possible. Or maybe find a newer one.
-- For this I have a test your internet method that I think some users has reported not working correctly and getting no sound. For what ever reason.
-- A privacy declaration is required - I'm guessing a menuitem link in the settings should suffice. Read for details further down: 
+**Permissions:** Need to have.
+-  I dont think its required to use PROCESS_OUTGOING_CALLS to check for calls, so music can be stopped on calls. Phone_state shold suffice - but hey; it been a long time.
+
+- Upgrade 3. party libraries for (32k aacPlus) - if available or even possible. Or maybe find a newer one. For this I have a test your internet method that I think some users has reported not working correctly and getting no sound. For what ever reason.
+
+- A privacy declaration is required - I'm guessing a menuitem link in the settings should suffice. Read for details further down.
+Policy link: https://www.privacypolicies.com/live/5fc50c64-d9cd-4df4-a248-7a6d388c7de3
+
+
+**General usage:**
+
 - Remove the add block and all signs of Google Ads SDK
-- Clean up the UI so it fits newer models
-- Add media button controls for start, stop, next and previous station.
+
+- Maximise the use of the UI so it fits newer models; if needed after removing the AD block. Do not forget Landscape mode!
+
+- Add media button controls for start, stop, next and previous station so bluetooth buttons work. 
+
+- Some new users do not realise how to stop the music right away, because most users do not read the description even when all they have to do is push the same button again. Much like every single mechanism in the world. So; maybe we can add a little transparent square or something while playing over the station and maybe somehow the album. I think I added a popup text saying click album to stop too. But they miss this too. If you have the resources feel free to be creative - most figure it out anyway.
+
+
 
 This is the email they sent me - well; some of it  :)
 
