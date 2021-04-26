@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" >
+    <CheckBoxPreference
+        android:defaultValue="false"
+        android:key="uselowstream"
+        android:summary="Default to always use the low bitrate stream (32k bit AAC+)."
+        android:title="Use low bitrate stream" />
+    <CheckBoxPreference android:key="useautoadjust" android:summary="This will automatically choose stream quality best suited to fit your internet connection (Experimental)." android:title="Auto stream adjustment" android:defaultValue="true" /><CheckBoxPreference
+        android:defaultValue="false"
+        android:key="disableart"
+        android:title="Disable Album covers" android:summary="If checked, The Player will not load any album covers. This might resolve issues on devices with low bandwidth connections."/>
+    
+</PreferenceScreen>
