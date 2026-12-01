@@ -1,47 +1,51 @@
-# Dev
-Android Stream player for all radio channels at http://24seven.fm
+# 24Seven StreamPlayer
 
-There are several things that needs to be corrected in order to get the App up and running again on Google Play. Most are formalities but my development environment has not been used and updated for many years and I'm getting all sorts of errors with my Java SDK libraries etc.
+Android radio-stream player for 24Seven FM stations (`dk.Android.Cpmonster.StreamPlayer`).
+Phone (portrait/landscape) + Android Auto. Kotlin, Jetpack Compose, Media3/ExoPlayer.
 
-Most things are handled and it turned out I just needed to answer a bunch of questions for most of their requirements. Like is it for children, is it a news app etc.
+## Stack
+| Area | Version |
+|---|---|
+| AGP / Gradle | 9.3.1 / 9.7.0 |
+| Kotlin compose plugin | 2.4.10 |
+| compileSdk / targetSdk / minSdk | 37 / 36 / 24 |
+| Media3 | 1.11.0 |
+| Compose BOM | 2026.06.01 |
+| OkHttp / Jsoup / Coil | 5.4.0 / 1.23.1 / 2.7.0 |
 
-These are the main concerns:
+## Structure
+- `data/` – SOAP/HTML fetch of station metadata (`ApiClient`, `HtmlParser`, `StationDataFetcher`)
+- `playback/` – `MusicService` (MediaLibraryService), `ExoPlayerFactory`, `RetryManager`, watchdog, sleep timer, Android Auto browse tree
+- `ui/` – Compose screens, `MediaControllerManager`, `StationViewModel`
+- `start_auto.bat` – launches Android Auto Desktop Head Unit for testing
 
-**Permissions:** Need to have.
--  I dont think its required to use PROCESS_OUTGOING_CALLS to check for calls, so music can be stopped on calls. Phone_state shold suffice - but hey; it been a long time.
+## Review findings (23-11-2026)
 
-- Upgrade 3. party libraries for (32k aacPlus) - if available or even possible. Or maybe find a newer one. For this I have a test your internet method that I think some users has reported not working correctly and getting no sound. For what ever reason.
+### Stability
+1. **No wake lock** – `ExoPlayerFactory` lacks `setWakeMode(C.WAKE_MODE_NETWORK)`. Stream can drop with screen off (Doze / Wi-Fi power save).
+2. **Infinite read timeout** – `readTimeout(0)` lets a silently stalled socket hang forever. Use ~20 s so the error path + `RetryManager` kicks in.
+3. **onDestroy crash risk** – `metadataManager` / `retryManager` are `lateinit`; if `onCreate` fails midway, `onDestroy` throws. Guard with `::x.isInitialized`.
+4. **Release signed with debug key** – `signingConfig = debug` although `Cpmonster.keystore` exists. Fine only if signing via Studio wizard.
+5. Cleanups: remove deprecated `package=` from manifest; Java 11 → 17.
 
-- A privacy declaration is required - I'm guessing a menuitem link in the settings should suffice. Read for details further down.
-Policy link: https://www.privacypolicies.com/live/5fc50c64-d9cd-4df4-a248-7a6d388c7de3
+### Up to date
+Stack is recent. Check for bumps in Android Studio → Project Structure → Suggestions.
 
+### Roadmap: Chromecast
+- Add `androidx.media3:media3-cast` + Cast framework, `OptionsProvider`, cast button in toolbar.
+- `MusicService` swaps between ExoPlayer and `CastPlayer` so notification, Android Auto and sleep timer keep working.
+- Stream URLs must be plain HTTP(S) playable by the Default Media Receiver.
 
-**General usage:**
+<!-- handoff:start -->
+## Working with Claude
+- `HANDOFF.md` – current task baton between Claude chat / hub session and Claude Code.
+- `CLAUDE.md` – project instructions Claude Code loads automatically (imports HANDOFF.md).
+- `Open in Claude Code.url` – double-click to open a Claude Code session here with the handoff prompt.
+- `.handoffs/` – archive of earlier handoffs.
 
-- Remove the add block and all signs of Google Ads SDK
+[▶ Open in Claude Code](claude://code/new?folder=C%3A%5CUsers%5Ccpmon%5CDocuments%5CSvnWorkspaces%5CandroidWorkspace%5C24SevenStreamPlayer&q=Read%20HANDOFF.md%20and%20work%20through%20the%20next%20steps.%20Start%20with%20step%201%20and%20show%20me%20the%20diff%20before%20moving%20on.)
 
-- Maximise the use of the UI so it fits newer models; if needed after removing the AD block. Do not forget Landscape mode!
-
-- Add media button controls for start, stop, next and previous station so bluetooth buttons work. 
-
-- Some new users do not realise how to stop the music right away, because most users do not read the description even when all they have to do is push the same button again. Much like every single mechanism in the world. So; maybe we can add a little transparent square or something while playing over the station and maybe somehow the album. I think I added a popup text saying click album to stop too. But they miss this too. If you have the resources feel free to be creative - most figure it out anyway.
-
-
-
-This is the email they sent me - well; some of it  :)
-
-After reviewing your app, we found that it doesn’t qualify to use the requested permissions for the following reason(s):
-Requested permissions do not match core functionality of the app
-You declared Default Assistant handler (and any other core functionality usage while default handler) as the core functionality of your app. However, after review, we found that your app does not match the declared use case(s). Learn more about permitted uses and exceptions.
-Please either:
-• Make changes to your app so that it meets the requirements of the declared core functionality or,
-• Select a use case that matches your app’s functionality
-
-Missing runtime permissions
-Your app needs to use runtime permissions for us to complete the review. Please update your app to target API level 26 or above. If you have non-compliant APKs in different tracks of the app releases section of your Play Console, please deactivate (for Internal Test track) or create an empty release (a release without any APKs) before submitting your app again.For additional guidance, please review the documentation on how to request app permissions.
-
-Privacy policy link invalid
-We were unable to verify your privacy policy because the link you provided does not work.
-Please add or update your privacy policy and make sure it is available on an active URL, applies to your app, and specifically covers user privacy. Learn more about privacy policy requirements in the Developer Policy Center.
-If the URL provided points to multiple privacy policies, please make any necessary external changes (within the app, your website, and the Play Store listing - as necessary) to point to one singular governing privacy policy. You must link to a privacy policy on your app's store listing page and within your app.
-
+```
+claude://code/new?folder=C%3A%5CUsers%5Ccpmon%5CDocuments%5CSvnWorkspaces%5CandroidWorkspace%5C24SevenStreamPlayer&q=Read%20HANDOFF.md%20and%20work%20through%20the%20next%20steps.%20Start%20with%20step%201%20and%20show%20me%20the%20diff%20before%20moving%20on.
+```
+<!-- handoff:end -->

@@ -1,0 +1,160 @@
+<?xml version ='1.0' encoding ='UTF-8' ?>
+<definitions
+    name='FM24seven'
+    xmlns:wsdl='http://schemas.xmlsoap.org/wsdl/'
+    xmlns:soap='http://schemas.xmlsoap.org/wsdl/soap/'
+    xmlns:http='http://schemas.xmlsoap.org/wsdl/http/'
+    xmlns:xs='http://www.w3.org/2001/XMLSchema'
+    xmlns:soapenc='http://schemas.xmlsoap.org/soap/encoding/'
+    xmlns:mime='http://schemas.xmlsoap.org/wsdl/mime/'
+    xmlns:tns='http://24seven.fm/FM24seven.wsdl'
+    xmlns:ns='http://24seven.fm/FM24seven.xsd'
+    xmlns='http://schemas.xmlsoap.org/wsdl/'
+    targetNamespace='http://24seven.fm/FM24seven.wsdl'>
+      
+<types>
+    <schema
+        xmlns='http://www.w3.org/2001/XMLSchema'
+        xmlns:ns1='http://24seven.fm/FM24seven.xsd'
+        xmlns:n1='http://schemas.xmlsoap.org/wsdl/'
+        targetNamespace='http://24seven.fm/FM24seven.xsd'>
+
+        <xs:complexType name="CurrentlyPlaying">
+    		<xs:sequence>
+                <xs:element name='Album' type='xs:string'/>
+                <xs:element name='Track' type='xs:string'/>
+                <xs:element name='Artist' type='xs:string'/>
+                <xs:element name='Length' type='xs:int'/>
+                <xs:element name='PlayStart' type='xs:dateTime'/>
+                <xs:element name='SystemTime' type='xs:dateTime'/>
+                <xs:element name='CoverArt' type='xs:base64Binary'/>
+                <xs:element name='CoverLink' type='xs:string'/>
+                <xs:element name='SiteLink' type='xs:string'/>
+                <xs:element name='RequestedBy' type='xs:string'/>
+                <xs:element name='ListenerCount' type='xs:int'/>
+    		</xs:sequence>
+    	</xs:complexType>
+    	
+        <xs:complexType name="QueueEntry">
+    		<xs:sequence>
+                <xs:element name='Album' type='xs:string'/>
+                <xs:element name='Track' type='xs:string'/>
+                <xs:element name='Length' type='xs:int'/>
+                <xs:element name='CoverArt' type='xs:base64Binary'/>
+                <xs:element name='CoverLink' type='xs:string'/>
+                <xs:element name='SiteLink' type='xs:string'/>
+                <xs:element name='RequestedBy' type='xs:string'/>
+                <xs:element name='Message' type='xs:string'/>
+    		</xs:sequence>
+    	</xs:complexType>
+    	
+		<xs:complexType name="QueueEntryArray" mixed="false">
+			<xs:complexContent mixed="false">
+				<xs:restriction base="soapenc:Array">
+					<xs:sequence>
+						<xs:element name="Double" type="ns:QueueEntry" minOccurs="0" maxOccurs="unbounded"/>
+					</xs:sequence>
+					<xs:attribute ref="soapenc:arrayType" n1:arrayType="ns:QueueEntry[]"/>
+				</xs:restriction>
+			</xs:complexContent>
+		</xs:complexType>
+        
+    </schema>    
+</types>
+   
+<message name='GetQueueRequest'>
+    <part name='NoOfEntries' type='xs:int'/>
+    <part name='GetCover' type='xs:boolean'/>
+</message>
+<message name='GetQueueResponse'>
+    <part name='Result' type='ns:QueueEntryArray'/>
+</message>
+
+<message name='GetHistoryRequest'>
+    <part name='NoOfEntries' type='xs:int'/>
+    <part name='GetCover' type='xs:boolean'/>
+</message>
+<message name='GetHistoryResponse'>
+    <part name='Result' type='ns:QueueEntryArray'/>
+</message>
+
+<message name='GetCurrentlyPlayingRequest'>
+    <part name='GetCover' type='xs:boolean'/>
+</message>
+<message name='GetCurrentlyPlayingResponse'>
+    <part name='Result' type='ns:CurrentlyPlaying'/>
+</message>
+
+
+<portType name='Playlist'>
+    <operation name='GetQueue' parameterOrder="NoOfEntries GetCover">
+        <input message='tns:GetQueueRequest'/>
+        <output message='tns:GetQueueResponse'/>
+    </operation>
+    <operation name='GetHistory' parameterOrder="NoOfEntries GetCover">
+        <input message='tns:GetHistoryRequest'/>
+        <output message='tns:GetHistoryResponse'/>
+    </operation>
+    <operation name='GetCurrentlyPlaying'>
+        <input message='tns:GetCurrentlyPlayingRequest'/>
+        <output message='tns:GetCurrentlyPlayingResponse'/>
+    </operation>
+</portType>
+
+
+<binding name='Playlist_Binding' type='tns:Playlist'>
+    <soap:binding style='rpc' transport='http://schemas.xmlsoap.org/soap/http'/>
+    <operation name='GetQueue'>
+        <soap:operation soapAction='urn:xmethods-delayed-quotes#GetQueue'/>
+        <input>
+            <soap:body
+                use='encoded'
+                namespace='urn:xmethods-delayed-quotes'
+                encodingStyle='http://schemas.xmlsoap.org/soap/encoding/'/>
+        </input>
+        <output>
+            <soap:body
+                use='encoded'
+                namespace='urn:xmethods-delayed-quotes'
+                encodingStyle='http://schemas.xmlsoap.org/soap/encoding/'/>
+        </output>
+    </operation>
+    <operation name='GetHistory'>
+        <soap:operation soapAction='urn:xmethods-delayed-quotes#GetHistory'/>
+        <input>
+            <soap:body
+                use='encoded'
+                namespace='urn:xmethods-delayed-quotes'
+                encodingStyle='http://schemas.xmlsoap.org/soap/encoding/'/>
+        </input>
+        <output>
+            <soap:body
+                use='encoded'
+                namespace='urn:xmethods-delayed-quotes'
+                encodingStyle='http://schemas.xmlsoap.org/soap/encoding/'/>
+        </output>
+    </operation>
+    <operation name='GetCurrentlyPlaying'>
+        <soap:operation soapAction='urn:xmethods-delayed-quotes#GetCurrentlyPlaying'/>
+        <input>
+            <soap:body
+                use='encoded'
+                namespace='urn:xmethods-delayed-quotes'
+                encodingStyle='http://schemas.xmlsoap.org/soap/encoding/'/>
+        </input>
+        <output>
+            <soap:body
+                use='encoded'
+                namespace='urn:xmethods-delayed-quotes'
+                encodingStyle='http://schemas.xmlsoap.org/soap/encoding/'/>
+        </output>
+    </operation>
+</binding>
+
+<service name='Playlist_Service'>
+    <port name='Playlist__Port' binding='tns:Playlist_Binding'>
+        <soap:address location='http://www.streamingsoundtracks.com/soap/FM24seven.php'/>
+    </port>
+</service>
+
+</definitions>

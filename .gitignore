@@ -1,0 +1,17 @@
+.gradle/
+.idea/
+.kotlin/
+.artifacts/
+.handoffs/
+build/
+app/build/
+app/release/
+.cxx/
+local.properties
+*.keystore
+*.jks
+*.apk
+*.aab
+*.hprof
+CLAUDE.md
+HANDOFF.md
