@@ -1,51 +1,58 @@
 # 24Seven StreamPlayer
 
-Android radio-stream player for 24Seven FM stations (`dk.Android.Cpmonster.StreamPlayer`).
-Phone (portrait/landscape) + Android Auto. Kotlin, Jetpack Compose, Media3/ExoPlayer.
+An Android app for listening to the 24Seven radio stations, with live track info, Android Auto and Chromecast.
 
-## Stack
-| Area | Version |
-|---|---|
-| AGP / Gradle | 9.3.1 / 9.7.0 |
-| Kotlin compose plugin | 2.4.10 |
-| compileSdk / targetSdk / minSdk | 37 / 36 / 24 |
-| Media3 | 1.11.0 |
-| Compose BOM | 2026.06.01 |
-| OkHttp / Jsoup / Coil | 5.4.0 / 1.23.1 / 2.7.0 |
+[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" alt="Get it on Google Play" height="60">](https://play.google.com/store/apps/details?id=dk.Android.Cpmonster.StreamPlayer)
 
-## Structure
-- `data/` – SOAP/HTML fetch of station metadata (`ApiClient`, `HtmlParser`, `StationDataFetcher`)
-- `playback/` – `MusicService` (MediaLibraryService), `ExoPlayerFactory`, `RetryManager`, watchdog, sleep timer, Android Auto browse tree
-- `ui/` – Compose screens, `MediaControllerManager`, `StationViewModel`
-- `start_auto.bat` – launches Android Auto Desktop Head Unit for testing
+## Stations
 
-## Review findings (23-11-2026)
+- **Adagio.FM** – classical
+- **Entranced.FM** – trance and electronic
+- **1980s.FM** – 80s hits
+- **Death.FM** – death metal
+- **StreamingSoundtracks.com (SST)** – film, TV and game soundtracks
 
-### Stability
-1. **No wake lock** – `ExoPlayerFactory` lacks `setWakeMode(C.WAKE_MODE_NETWORK)`. Stream can drop with screen off (Doze / Wi-Fi power save).
-2. **Infinite read timeout** – `readTimeout(0)` lets a silently stalled socket hang forever. Use ~20 s so the error path + `RetryManager` kicks in.
-3. **onDestroy crash risk** – `metadataManager` / `retryManager` are `lateinit`; if `onCreate` fails midway, `onDestroy` throws. Guard with `::x.isInitialized`.
-4. **Release signed with debug key** – `signingConfig = debug` although `Cpmonster.keystore` exists. Fine only if signing via Studio wizard.
-5. Cleanups: remove deprecated `package=` from manifest; Java 11 → 17.
+## Features
 
-### Up to date
-Stack is recent. Check for bumps in Android Studio → Project Structure → Suggestions.
+- **Live track info.** Title, artist, album and cover art, plus what's coming up next and what played recently
+- **Background playback.** Notification and lock-screen controls; next/previous switch station
+- **Android Auto.** Browse and play stations from the car screen
+- **Chromecast.** Cast any station to a TV, Google Nest or Cast speaker, with title and cover on the screen
+- **Sleep timer.** Stop playback after a set time, also while casting
+- **Reliable streaming.** Automatic recovery from network drops and stalls
+- Portrait and landscape layouts, light and dark theme
 
-### Roadmap: Chromecast
-- Add `androidx.media3:media3-cast` + Cast framework, `OptionsProvider`, cast button in toolbar.
-- `MusicService` swaps between ExoPlayer and `CastPlayer` so notification, Android Auto and sleep timer keep working.
-- Stream URLs must be plain HTTP(S) playable by the Default Media Receiver.
+## Tech stack
 
-<!-- handoff:start -->
-## Working with Claude
-- `HANDOFF.md` – current task baton between Claude chat / hub session and Claude Code.
-- `CLAUDE.md` – project instructions Claude Code loads automatically (imports HANDOFF.md).
-- `Open in Claude Code.url` – double-click to open a Claude Code session here with the handoff prompt.
-- `.handoffs/` – archive of earlier handoffs.
-
-[▶ Open in Claude Code](claude://code/new?folder=C%3A%5CUsers%5Ccpmon%5CDocuments%5CSvnWorkspaces%5CandroidWorkspace%5C24SevenStreamPlayer&q=Read%20HANDOFF.md%20and%20work%20through%20the%20next%20steps.%20Start%20with%20step%201%20and%20show%20me%20the%20diff%20before%20moving%20on.)
+Kotlin · Jetpack Compose · Material 3 · Media3 (ExoPlayer, MediaLibraryService, Cast) · OkHttp · Jsoup · Coil. Min SDK 24 (Android 7.0).
 
 ```
-claude://code/new?folder=C%3A%5CUsers%5Ccpmon%5CDocuments%5CSvnWorkspaces%5CandroidWorkspace%5C24SevenStreamPlayer&q=Read%20HANDOFF.md%20and%20work%20through%20the%20next%20steps.%20Start%20with%20step%201%20and%20show%20me%20the%20diff%20before%20moving%20on.
+app/src/main/java/dk.Android.Cpmonster.StreamPlayer/
+├── data/       Station list and now-playing/queue/history fetching
+├── playback/   MusicService, ExoPlayer setup, retry and watchdog, sleep timer, Cast support
+├── ui/         Compose screens, media controller and view model
+└── util/       Helpers
 ```
-<!-- handoff:end -->
+
+## Building
+
+1. Open the project in Android Studio (JDK 17).
+2. Build and run the `app` configuration on a device or emulator.
+
+Run the unit tests with:
+
+```
+./gradlew testDebugUnitTest
+```
+
+Release builds are signed with a key that isn't in this repo. Debug builds work without it.
+
+To test Android Auto, `start_auto.bat` starts the Desktop Head Unit (Windows).
+
+## Feedback
+
+Questions and ideas go in [Discussions](https://github.com/AcePalsgaard/StreamPlayer/discussions); bugs go in [Issues](https://github.com/AcePalsgaard/StreamPlayer/issues).
+
+## License
+
+[MIT](LICENSE). Station names, logos and streams belong to their respective owners.
