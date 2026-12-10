@@ -1,0 +1,2 @@
+• History and queue no longer show "null" when a track has no artist – the album name is shown instead.
+• New menu item "Launch studio" opens the station's live studio page.
