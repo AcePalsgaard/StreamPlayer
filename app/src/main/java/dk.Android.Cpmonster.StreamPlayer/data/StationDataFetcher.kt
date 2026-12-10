@@ -189,7 +189,12 @@ class StationDataFetcher(private val client: OkHttpClient = OkHttpClient()) {
                fileName == "sst.png"
     }
 
+    /**
+     * Prefer the API list: it has artist, title and album as separate fields. The HTML
+     * fallback can return more rows but often without title/album (History then showed
+     * only one line per row), so use it only when the API list is short.
+     */
     private fun mergeLists(api: List<QueueItem>, html: List<QueueItem>): List<QueueItem> {
-        return if (html.size > api.size) html else api
+        return if (api.size > 2 || html.isEmpty()) api else html
     }
 }
