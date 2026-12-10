@@ -21,6 +21,14 @@ class StationDataFetcher(private val client: OkHttpClient = OkHttpClient()) {
         private val cache = mutableMapOf<Int, CachedResponse>()
         private val inFlightRequests = mutableMapOf<Int, Deferred<StationResponse>>()
         private const val MIN_REFRESH_INTERVAL_MS = 8000L
+
+        /** Artist per (station, track, album). GetHistory always sends "Artist": null, so we
+         *  remember artists from the queue, now playing and the studio page. */
+        private val knownArtists = object : LinkedHashMap<String, String>(256, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?) = size > 500
+        }
+        private fun artistKey(stationId: Int, track: String, album: String) =
+            "$stationId|${track.trim().lowercase()}|${album.trim().lowercase()}"
     }
 
     private data class CachedResponse(
@@ -115,10 +123,38 @@ class StationDataFetcher(private val client: OkHttpClient = OkHttpClient()) {
         // 3. Merge Logic
         val finalNowPlaying = mergeMetadata(station, apiNp, htmlResponse?.nowPlaying, caller)
         val finalQueue = mergeLists(apiQ, htmlResponse?.queue ?: emptyList())
-        val finalHistory = mergeLists(apiH, htmlResponse?.history ?: emptyList())
+        var finalHistory = mergeLists(apiH, htmlResponse?.history ?: emptyList())
+
+        // 4. GetHistory has no artists: fill them in from what we have seen before,
+        //    and fetch the studio page once if some are still missing.
+        rememberArtists(station, finalQueue + listOfNotNull(finalNowPlaying?.let {
+            QueueItem(artist = it.artist, track = it.track, album = it.album)
+        }) + (htmlResponse?.queue ?: emptyList()) + (htmlResponse?.history ?: emptyList()))
+        finalHistory = fillArtists(station, finalHistory)
+        if (htmlResponse == null && finalHistory.any { it.artist.isBlank() }) {
+            fetchHtml(station)?.let { html ->
+                rememberArtists(station, html.history + html.queue)
+                finalHistory = fillArtists(station, finalHistory)
+            }
+        }
 
         StationResponse(finalNowPlaying, finalQueue, finalHistory)
     }
+
+    private suspend fun rememberArtists(station: RadioStation, items: List<QueueItem>) = mutex.withLock {
+        items.filter { it.artist.isNotBlank() && it.track.isNotBlank() }.forEach {
+            knownArtists[artistKey(station.id, it.track, it.album)] = it.artist
+        }
+    }
+
+    private suspend fun fillArtists(station: RadioStation, items: List<QueueItem>): List<QueueItem> =
+        mutex.withLock {
+            items.map { item ->
+                if (item.artist.isNotBlank()) item
+                else knownArtists[artistKey(station.id, item.track, item.album)]
+                    ?.let { item.copy(artist = it) } ?: item
+            }
+        }
 
     private fun fetchHtml(station: RadioStation): StationResponse? {
         val url = station.studioUrl
@@ -189,11 +225,7 @@ class StationDataFetcher(private val client: OkHttpClient = OkHttpClient()) {
                fileName == "sst.png"
     }
 
-    /**
-     * Prefer the API list: it has artist, title and album as separate fields. The HTML
-     * fallback can return more rows but often without title/album (History then showed
-     * only one line per row), so use it only when the API list is short.
-     */
+    /** Prefer the API list (separate artist/title/album fields); HTML only when the API list is short. */
     private fun mergeLists(api: List<QueueItem>, html: List<QueueItem>): List<QueueItem> {
         return if (api.size > 2 || html.isEmpty()) api else html
     }
