@@ -15,7 +15,10 @@ data class RadioStation(
     @DrawableRes val logoResId: Int,
     /** HTTPS logo for screens that can't load app resources (Cast receivers). Checked 23-11-2026. */
     val webLogoUrl: String? = null,
-)
+) {
+    /** Live studio page. Every 24seven.fm station has one (also used by StationDataFetcher). */
+    val studioUrl: String get() = "$siteUrl/studio.php"
+}
 
 val sampleStations = listOf(
     RadioStation(

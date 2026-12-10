@@ -13,4 +13,5 @@
 	<string name="set_preferences">Settings</string>
 	<string name="goto_site">Browse site</string>
 	<string name="goto_policy">Browse policy</string>
+	<string name="launch_studio">Launch studio</string>
 </resources>
