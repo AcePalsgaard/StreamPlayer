@@ -80,13 +80,13 @@ fun LandscapeMainLayout(
             stationColor = titleColor,
             modifier = Modifier
                 .fillMaxHeight()
-                .width(132.dp)
+                .width(104.dp)
                 .padding(end = 8.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -141,12 +141,13 @@ fun LandscapeMainLayout(
         Row(
             modifier = Modifier
                 .fillMaxHeight()
-                .weight(1f)
+                .weight(1f),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Album cover: a square as tall as the screen allows, no wider
+            // Album cover: a square at 2/3 of the height, so the lists get the width
             Box(
                 modifier = Modifier
-                    .fillMaxHeight()
+                    .fillMaxHeight(0.66f)
                     .aspectRatio(1f, matchHeightConstraintsFirst = true)
                     .padding(end = 8.dp),
                 contentAlignment = Alignment.Center
