@@ -30,6 +30,7 @@ import coil.compose.AsyncImage
 import dk.Android.Cpmonster.StreamPlayer.data.RadioStation
 import dk.Android.Cpmonster.StreamPlayer.data.QueueItem
 import dk.Android.Cpmonster.StreamPlayer.ui.components.StationGradientCard
+import dk.Android.Cpmonster.StreamPlayer.ui.components.TrackRow
 import dk.Android.Cpmonster.StreamPlayer.ui.logic.StationViewModel
 import dk.Android.Cpmonster.StreamPlayer.ui.theme.MetadataLabelColor
 import dk.Android.Cpmonster.StreamPlayer.ui.theme.MetadataValueColor
@@ -69,63 +70,12 @@ fun QueueView(
                         Color.Transparent
                     }
 
-                    QueueRow(
+                    TrackRow(
                         track = track,
                         backgroundColor = rowBackground
                     )
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun QueueRow(
-    track: QueueItem,
-    backgroundColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(backgroundColor)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text = track.duration,
-            style = MaterialTheme.typography.labelMedium,
-            color = MetadataLabelColor,
-            modifier = Modifier.width(44.dp)
-        )
-
-        AsyncImage(
-            model = track.coverUrl,
-            contentDescription = "Album cover for ${track.track}",
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(4.dp)),
-            contentScale = ContentScale.Crop
-        )
-
-        Column(
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(
-                text = track.artist.ifBlank { track.album },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MetadataValueColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = track.track,
-                style = MaterialTheme.typography.bodySmall,
-                color = MetadataLabelColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
