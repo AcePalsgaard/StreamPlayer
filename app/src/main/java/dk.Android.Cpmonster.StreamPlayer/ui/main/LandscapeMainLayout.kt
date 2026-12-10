@@ -141,18 +141,20 @@ fun LandscapeMainLayout(
         Row(
             modifier = Modifier
                 .fillMaxHeight()
-                .weight(1f),
-            verticalAlignment = Alignment.CenterVertically
+                .weight(1f)
         ) {
-            // Album cover: a square at 2/3 of the height, so the lists get the width
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight(0.66f)
-                    .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                    .padding(end = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AlbumCoverView(station = selectedStation, modifier = Modifier.fillMaxSize())
+            // Album cover only on the Metadata tab: a full-height square that lines up with
+            // the side panels. Queue and History use the whole width (rows have their own covers).
+            if (selectedTabIndex == 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        .padding(end = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AlbumCoverView(station = selectedStation, modifier = Modifier.fillMaxSize())
+                }
             }
 
             // Dynamic content gets all remaining width
