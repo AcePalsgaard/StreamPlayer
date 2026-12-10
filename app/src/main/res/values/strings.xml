@@ -13,5 +13,7 @@
 	<string name="set_preferences">Settings</string>
 	<string name="goto_site">Browse site</string>
 	<string name="goto_policy">Browse policy</string>
-	<string name="launch_studio">Launch studio</string>
+	<string name="launch_studio">Open Studio</string>
+	<string name="launch_web_player">Launch Official Web Player</string>
+	<string name="about">About</string>
 </resources>
