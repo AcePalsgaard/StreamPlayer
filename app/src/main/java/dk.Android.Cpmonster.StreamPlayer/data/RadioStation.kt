@@ -15,6 +15,8 @@ data class RadioStation(
     @DrawableRes val logoResId: Int,
     /** HTTPS logo for screens that can't load app resources (Cast receivers). Checked 23-11-2026. */
     val webLogoUrl: String? = null,
+    /** Station's live studio page, shown as "Launch studio" in the menu when set. */
+    val studioUrl: String? = null,
 )
 
 val sampleStations = listOf(
@@ -76,6 +78,7 @@ val sampleStations = listOf(
         titleHex = "#333366",
         stationPrefix = "sst",
         logoResId = R.drawable.logo_sst_v200x200,
-        webLogoUrl = "https://streamingsoundtracks.com/images/logos/logo_sst-300x300.png"
+        webLogoUrl = "https://streamingsoundtracks.com/images/logos/logo_sst-300x300.png",
+        studioUrl = "https://www.streamingsoundtracks.com/studio.php"
     )
 )

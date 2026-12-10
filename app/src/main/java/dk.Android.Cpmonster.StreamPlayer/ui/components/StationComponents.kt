@@ -73,6 +73,15 @@ fun SettingsMenu(
                     }
                 }
             )
+            selectedStation.studioUrl?.let { studioUrl ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.launch_studio)) },
+                    onClick = {
+                        expanded = false
+                        uriHandler.openUri(studioUrl)
+                    }
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.goto_policy)) },
                 onClick = {

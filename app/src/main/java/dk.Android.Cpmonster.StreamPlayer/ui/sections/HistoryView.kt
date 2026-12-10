@@ -114,7 +114,7 @@ private fun HistoryRow(
             modifier = Modifier.weight(1f)
         ) {
             Text(
-                text = track.artist,
+                text = track.artist.ifBlank { track.album },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MetadataValueColor,
                 maxLines = 1,

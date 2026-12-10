@@ -57,14 +57,14 @@ class ApiClient(private val client: OkHttpClient) {
     private fun parseCurrentlyPlaying(jsonStr: String): NowPlayingMetadata {
         return try {
             val json = JSONObject(jsonStr)
-            val album = json.optString("Album", "").decodeHtmlEntities()
-            val track = json.optString("Track", "").decodeHtmlEntities()
-            val artist = json.optString("Artist", "").decodeHtmlEntities()
-            val lengthStr = json.optString("Length", "0")
+            val album = json.optText("Album", "").decodeHtmlEntities()
+            val track = json.optText("Track", "").decodeHtmlEntities()
+            val artist = json.optText("Artist", "").decodeHtmlEntities()
+            val lengthStr = json.optText("Length", "0")
             val length = lengthStr.toLongOrNull() ?: 0L
-            val playStart = parseDate(json.optString("PlayStart", ""))
-            val systemTime = parseDate(json.optString("SystemTime", ""))
-            val coverUrl = json.optString("CoverLink", "").takeIf { it.isNotBlank() }
+            val playStart = parseDate(json.optText("PlayStart", ""))
+            val systemTime = parseDate(json.optText("SystemTime", ""))
+            val coverUrl = json.optText("CoverLink", "").takeIf { it.isNotBlank() }
 
             val remainingMs = length - (systemTime - playStart)
             val remainingSec = (remainingMs / 1000).coerceAtLeast(0).toInt()
@@ -90,16 +90,16 @@ class ApiClient(private val client: OkHttpClient) {
             val items = mutableListOf<QueueItem>()
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
-                val lenStr = obj.optString("Length", "0")
+                val lenStr = obj.optText("Length", "0")
                 val len = lenStr.toIntOrNull() ?: 0
                 items.add(QueueItem(
-                    artist = obj.optString("Artist", "").decodeHtmlEntities(),
-                    track = obj.optString("Track", "").decodeHtmlEntities(),
-                    album = obj.optString("Album", "").decodeHtmlEntities(),
+                    artist = obj.optText("Artist", "").decodeHtmlEntities(),
+                    track = obj.optText("Track", "").decodeHtmlEntities(),
+                    album = obj.optText("Album", "").decodeHtmlEntities(),
                     duration = TimeUtils.formatSeconds(len / 1000),
-                    coverUrl = obj.optString("CoverLink", "").takeIf { it.isNotBlank() },
+                    coverUrl = obj.optText("CoverLink", "").takeIf { it.isNotBlank() },
                     position = (i + 1).toString(),
-                    requester = obj.optString("RequestedBy", "").takeIf { it != "None" }?.decodeHtmlEntities()
+                    requester = obj.optText("RequestedBy", "").takeIf { it != "None" }?.decodeHtmlEntities()
                 ))
             }
             items
@@ -127,3 +127,10 @@ class ApiClient(private val client: OkHttpClient) {
         }
     }
 }
+
+/**
+ * Like [JSONObject.optString], but treats JSON null as missing.
+ * org.json turns `"Artist": null` into the text "null" (seen in SST's GetHistory).
+ */
+internal fun JSONObject.optText(key: String, fallback: String = ""): String =
+    if (isNull(key)) fallback else optString(key, fallback)
