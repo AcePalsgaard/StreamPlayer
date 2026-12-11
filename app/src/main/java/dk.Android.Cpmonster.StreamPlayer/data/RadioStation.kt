@@ -18,6 +18,9 @@ data class RadioStation(
 ) {
     /** Live studio page. Every 24seven.fm station has one (also used by StationDataFetcher). */
     val studioUrl: String get() = "$siteUrl/studio.php"
+
+    /** The station's own web player (the site adds the station parameter itself). */
+    val webPlayerUrl: String get() = "$siteUrl/player.php"
 }
 
 val sampleStations = listOf(
