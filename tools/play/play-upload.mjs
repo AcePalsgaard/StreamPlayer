@@ -1,5 +1,7 @@
-// Upload an AAB to Google Play production via the Play Developer API.
-// Usage: node play-upload.mjs <aab> [--commit]   (without --commit: validate only, then delete the edit)
+// Upload an AAB to a Google Play track via the Play Developer API.
+// Usage: node play-upload.mjs <aab> --version-code N --name "61 (2026.12)" --notes notes.txt [--track beta] [--commit]
+//   --track: production | beta (open testing) | alpha (closed testing) | internal. Default: beta.
+//   Without --commit: validate only, then delete the edit.
 import { readFileSync } from "node:fs";
 import { createSign } from "node:crypto";
 import { homedir } from "node:os";
@@ -8,12 +10,15 @@ import { join } from "node:path";
 const pkg = "dk.Android.Cpmonster.StreamPlayer";
 const aab = process.argv[2];
 const commit = process.argv.includes("--commit");
-const notes = `• Chromecast: cast any channel to your TV, Google Nest or Cast speaker, with title and cover on screen.
-• Next/previous in the notification switch station – also while casting.
-• More reliable streaming: better recovery from network drops and stalls, steadier playback with the screen off.
-• Fixed: opening the app from the notification no longer jumps back to an old station; rotating no longer restarts the stream.
-• Song titles with apostrophes, quotes and & now display correctly.`;
-
+const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
+const track = arg("--track", "beta");
+const expectedCode = Number(arg("--version-code"));
+const releaseName = arg("--name");
+const notesFile = arg("--notes");
+if (!aab || !expectedCode || !releaseName || !notesFile) {
+  console.error("Missing <aab>, --version-code, --name or --notes"); process.exit(1);
+}
+const notes = readFileSync(notesFile, "utf8").trim();
 const key = JSON.parse(readFileSync(join(homedir(), ".keys", "gen-lang-client-0418284192-29ae594645cb.json"), "utf8"));
 const b64 = (b) => Buffer.from(b).toString("base64url");
 const now = Math.floor(Date.now() / 1000);
@@ -42,12 +47,12 @@ try {
   if (!up.ok) throw new Error(`upload: ${up.status} ${await up.text()}`);
   const bundle = await up.json();
   console.log("Uploaded versionCode", bundle.versionCode);
-  if (bundle.versionCode !== 60) throw new Error("unexpected versionCode");
-  await api("PUT", `/edits/${edit.id}/tracks/production`, { track: "production", releases: [{
-    name: "60 (2026.12)", versionCodes: [String(bundle.versionCode)], status: "completed",
+  if (bundle.versionCode !== expectedCode) throw new Error("unexpected versionCode " + bundle.versionCode);
+  await api("PUT", `/edits/${edit.id}/tracks/${track}`, { track, releases: [{
+    name: releaseName, versionCodes: [String(bundle.versionCode)], status: "completed",
     releaseNotes: [{ language: "en-GB", text: notes }] }] });
   const v = await api("POST", `/edits/${edit.id}:validate`);
-  console.log("Validated edit", v.id);
+  console.log("Validated edit", v.id, "for track", track);
   if (commit) { const c = await api("POST", `/edits/${edit.id}:commit`); console.log("Committed edit", c.id); done = true; }
 } finally {
   if (!done) await api("DELETE", `/edits/${edit.id}`).catch(() => {});

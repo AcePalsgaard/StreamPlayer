@@ -10,7 +10,7 @@ android {
         applicationId = "dk.Android.Cpmonster.StreamPlayer"
         minSdk = 24
         targetSdk = 36
-        versionCode = 60
+        versionCode = 61
         versionName = "2026.12"
     }
 
