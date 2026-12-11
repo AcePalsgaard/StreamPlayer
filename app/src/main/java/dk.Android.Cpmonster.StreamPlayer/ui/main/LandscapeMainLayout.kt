@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -72,20 +73,20 @@ fun LandscapeMainLayout(
             .border(width = 6.dp, color = Color.Black.copy(alpha = 0.2f))
             .border(width = 1.dp, color = Color.White.copy(alpha = 0.05f))
             .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(16.dp)
+            .padding(8.dp)
     ) {
         // --- LEFT TOOLBAR: MAIN CONTROLS ---
         StationGradientCard(
             stationColor = titleColor,
             modifier = Modifier
                 .fillMaxHeight()
-                .width(140.dp)
-                .padding(end = 16.dp)
+                .width(104.dp)
+                .padding(end = 8.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -142,23 +143,25 @@ fun LandscapeMainLayout(
                 .fillMaxHeight()
                 .weight(1f)
         ) {
-            // Left half: Album Cover
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(1f)
-                    .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AlbumCoverView(station = selectedStation)
+            // Album cover only on the Metadata tab: a full-height square that lines up with
+            // the side panels. Queue and History use the whole width (rows have their own covers).
+            if (selectedTabIndex == 0) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        .padding(end = 8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AlbumCoverView(station = selectedStation, modifier = Modifier.fillMaxSize())
+                }
             }
 
-            // Right half: Dynamic Content
+            // Dynamic content gets all remaining width
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .weight(1f)
-                    .padding(horizontal = 8.dp)
             ) {
                 when (selectedTabIndex) {
                     0 -> MetadataView(station = selectedStation, modifier = Modifier.fillMaxSize())
@@ -172,13 +175,13 @@ fun LandscapeMainLayout(
         Box(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(100.dp)
-                .padding(start = 16.dp)
+                .width(52.dp)
+                .padding(start = 4.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 4.dp, vertical = 12.dp),
+                    .padding(vertical = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {

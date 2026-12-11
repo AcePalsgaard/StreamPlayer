@@ -45,6 +45,7 @@ fun SettingsMenu(
     iconColor: Color = MaterialTheme.colorScheme.primary
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var showAbout by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
 
     Box(modifier = modifier) {
@@ -74,6 +75,15 @@ fun SettingsMenu(
                 }
             )
             DropdownMenuItem(
+                text = { Text(stringResource(R.string.launch_web_player)) },
+                onClick = {
+                    expanded = false
+                    if (selectedStation.siteUrl.isNotEmpty()) {
+                        uriHandler.openUri(selectedStation.webPlayerUrl)
+                    }
+                }
+            )
+            DropdownMenuItem(
                 text = { Text(stringResource(R.string.launch_studio)) },
                 onClick = {
                     expanded = false
@@ -89,6 +99,16 @@ fun SettingsMenu(
                     uriHandler.openUri(Constants.POLICY_URL)
                 }
             )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.about)) },
+                onClick = {
+                    expanded = false
+                    showAbout = true
+                }
+            )
+        }
+        if (showAbout) {
+            AboutDialog(station = selectedStation, onDismiss = { showAbout = false })
         }
     }
 }
