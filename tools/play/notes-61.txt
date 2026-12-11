@@ -1,2 +1,3 @@
-• History and queue no longer show "null" when a track has no artist – the album name is shown instead.
-• New menu item "Launch studio" opens the station's live studio page.
+• Queue and History show title, artist and album on three compact lines – no more "null" when the artist is missing. Tap a row to see long titles in full.
+• Landscape uses the space better: the cover shows on the info tab, the lists get the full width.
+• New menu items: "Launch Official Web Player", "Open Studio" and an "About" page.
