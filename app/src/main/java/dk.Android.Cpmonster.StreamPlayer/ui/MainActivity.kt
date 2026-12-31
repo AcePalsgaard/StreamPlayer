@@ -1,6 +1,8 @@
 package dk.Android.Cpmonster.StreamPlayer.ui
 
 import android.os.Bundle
+import androidx.activity.viewModels
+import dk.Android.Cpmonster.StreamPlayer.ui.logic.StationViewModel
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
@@ -14,6 +16,15 @@ class MainActivity : FragmentActivity() {
     private val settingsManager by lazy { SettingsManager(applicationContext) }
     private val mediaControllerManager by lazy { MediaControllerManager(applicationContext) }
 
+    private val stationViewModel by viewModels<StationViewModel> {
+        StationViewModel.provideFactory(settingsManager)
+    }
+
+    override fun onRestart() {
+        super.onRestart()
+        stationViewModel.triggerRefresh()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -23,7 +34,7 @@ class MainActivity : FragmentActivity() {
         setContent {
             StreamPlayerTheme {
                 MainScreen(
-                    settingsManager = settingsManager,
+                    stationViewModel = stationViewModel,
                     mediaControllerManager = mediaControllerManager,
                 )
             }

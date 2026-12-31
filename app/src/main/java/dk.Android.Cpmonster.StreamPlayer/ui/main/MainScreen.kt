@@ -10,8 +10,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.lifecycle.viewmodel.compose.viewModel
-import dk.Android.Cpmonster.StreamPlayer.data.SettingsManager
 import dk.Android.Cpmonster.StreamPlayer.data.sampleStations
 import dk.Android.Cpmonster.StreamPlayer.ui.logic.MediaControllerManager
 import dk.Android.Cpmonster.StreamPlayer.ui.logic.StationViewModel
@@ -20,12 +18,9 @@ import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
 fun MainScreen(
-    settingsManager: SettingsManager,
+    stationViewModel: StationViewModel,
     mediaControllerManager: MediaControllerManager,
 ) {
-    val stationViewModel: StationViewModel = viewModel(
-        factory = StationViewModel.provideFactory(settingsManager),
-    )
     val metadata by stationViewModel.metadata.collectAsState()
     val selectedStation by stationViewModel.selectedStation.collectAsState()
     val isPlaying by mediaControllerManager.isPlaying.collectAsState()

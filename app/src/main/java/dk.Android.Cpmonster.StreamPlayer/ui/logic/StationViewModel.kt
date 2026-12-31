@@ -8,8 +8,10 @@ import dk.Android.Cpmonster.StreamPlayer.data.QueueItem
 import dk.Android.Cpmonster.StreamPlayer.data.RadioStation
 import dk.Android.Cpmonster.StreamPlayer.data.SettingsManager
 import dk.Android.Cpmonster.StreamPlayer.data.StationDataFetcher
+import dk.Android.Cpmonster.StreamPlayer.data.StationResponse
 import dk.Android.Cpmonster.StreamPlayer.data.sampleStations
 import dk.Android.Cpmonster.StreamPlayer.util.TimeUtils
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,11 +23,14 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
 
+enum class RefreshStatus { Idle, Loading, Updated, Stale, Failed }
+
 class StationViewModel(
     private val settingsManager: SettingsManager,
     private val fetcher: StationDataFetcher = StationDataFetcher(),
 ) : ViewModel() {
 
+    private var pollingStation: RadioStation? = null
     private var pollingJob: Job? = null
 
     private val _selectedStation = MutableStateFlow<RadioStation?>(null)
@@ -79,15 +84,44 @@ class StationViewModel(
         startDataPolling()
     }
 
-    private fun startDataPolling() {
+    private val _refreshStatus = MutableStateFlow(RefreshStatus.Idle)
+    val refreshStatus = _refreshStatus.asStateFlow()
+    private var feedbackJob: Job? = null
+
+    fun refreshManually() {
+        if (_refreshStatus.value != RefreshStatus.Loading) startDataPolling(manual = true)
+    }
+
+    private fun startDataPolling(manual: Boolean = false) {
         val station = _selectedStation.value ?: return
+        if (!manual && _refreshStatus.value == RefreshStatus.Loading &&
+            pollingStation == _selectedStation.value && pollingJob?.isActive == true) return
+        pollingStation = _selectedStation.value
+        feedbackJob?.cancel()
+        _refreshStatus.value = if (manual) RefreshStatus.Loading else RefreshStatus.Idle
         pollingJob?.cancel()
         pollingJob = viewModelScope.launch {
+            var force = true
             while (true) {
-                val metadata = refreshData(station)
+                val response = refreshData(station, force)
+                val metadata = response?.nowPlaying
+                val failed = metadata?.track.isNullOrBlank() || response?.usingLastKnown == true
+                _refreshStatus.value = when {
+                    failed && _metadata.value?.track.isNullOrBlank() -> RefreshStatus.Failed
+                    failed -> RefreshStatus.Stale
+                    manual && force -> RefreshStatus.Updated
+                    else -> RefreshStatus.Idle
+                }
+                if (_refreshStatus.value == RefreshStatus.Updated) {
+                    feedbackJob = viewModelScope.launch {
+                        delay(2.seconds)
+                        _refreshStatus.value = RefreshStatus.Idle
+                    }
+                }
+                force = false
                 
                 // Calculate next delay based on track remaining time
-                val remainingSeconds = TimeUtils.parseTimeToSeconds(metadata?.timeLeft)
+                val remainingSeconds = if (failed) 0 else TimeUtils.parseTimeToSeconds(metadata?.timeLeft)
                 
                 // If track is finished or data is missing, poll more frequently (5-10s)
                 // Otherwise, wait for the track to finish + 5s buffer
@@ -102,13 +136,19 @@ class StationViewModel(
         }
     }
 
-    private suspend fun refreshData(station: RadioStation): NowPlayingMetadata? {
+    private suspend fun refreshData(station: RadioStation, forceRefresh: Boolean): StationResponse? {
         return try {
-            val response = fetcher.fetchMetadata(station, caller = "ViewModel")
-            _metadata.value = response.nowPlaying
+            val response = fetcher.fetchMetadata(station, caller = "ViewModel", forceRefresh = forceRefresh)
+            if (!response.nowPlaying?.track.isNullOrBlank()) {
+                _metadata.value = response.nowPlaying
+            } else {
+                _metadata.value = _metadata.value?.copy(timeLeft = "0")
+            }
             _queue.value = response.queue
             _history.value = response.history
-            response.nowPlaying
+            response
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             StreamLog.e("StationViewModel", "Error refreshing data", e)
             null

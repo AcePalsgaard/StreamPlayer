@@ -33,6 +33,7 @@ import dk.Android.Cpmonster.StreamPlayer.data.RadioStation
 import dk.Android.Cpmonster.StreamPlayer.ui.components.LandscapeNavigationTabs
 import dk.Android.Cpmonster.StreamPlayer.ui.components.PlayButton
 import dk.Android.Cpmonster.StreamPlayer.ui.components.SettingsMenu
+import dk.Android.Cpmonster.StreamPlayer.ui.components.RefreshButton
 import dk.Android.Cpmonster.StreamPlayer.ui.components.CastButton
 import dk.Android.Cpmonster.StreamPlayer.ui.components.SleepTimerIcon
 import dk.Android.Cpmonster.StreamPlayer.ui.components.StationGradientCard
@@ -197,6 +198,7 @@ fun LandscapeMainLayout(
                     onTabSelected = { viewModel.saveTabIndex(it) }
                 )
 
+                RefreshButton(titleColor, viewModel)
                 CastButton(tint = titleColor)
 
                 SleepTimerIcon(

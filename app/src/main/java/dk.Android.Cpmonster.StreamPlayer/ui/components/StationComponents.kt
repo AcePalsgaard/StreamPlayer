@@ -1,6 +1,20 @@
 package dk.Android.Cpmonster.StreamPlayer.ui.components
 
+import android.widget.Toast
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import dk.Android.Cpmonster.StreamPlayer.ui.logic.RefreshStatus
+import dk.Android.Cpmonster.StreamPlayer.ui.logic.StationViewModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -12,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -37,6 +52,44 @@ import dk.Android.Cpmonster.StreamPlayer.R
 import dk.Android.Cpmonster.StreamPlayer.data.RadioStation
 import dk.Android.Cpmonster.StreamPlayer.data.sampleStations
 import dk.Android.Cpmonster.StreamPlayer.util.Constants
+
+@Composable
+fun RefreshButton(tint: Color, viewModel: StationViewModel) {
+    val status by viewModel.refreshStatus.collectAsState()
+    val label = stringResource(when (status) {
+        RefreshStatus.Loading -> R.string.refresh_loading
+        RefreshStatus.Updated -> R.string.refresh_updated
+        RefreshStatus.Stale -> R.string.refresh_stale
+        RefreshStatus.Failed -> R.string.refresh_failed
+        RefreshStatus.Idle -> R.string.refresh_metadata
+    })
+    val context = LocalContext.current
+    LaunchedEffect(status) {
+        if (status == RefreshStatus.Stale || status == RefreshStatus.Failed) {
+            Toast.makeText(context, label, Toast.LENGTH_SHORT).show()
+        }
+    }
+    Box(
+        modifier = Modifier.size(44.dp)
+            .semantics { contentDescription = label }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                role = Role.Button,
+                enabled = status != RefreshStatus.Loading,
+                onClick = viewModel::refreshManually
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        when (status) {
+            RefreshStatus.Loading -> CircularProgressIndicator(Modifier.size(22.dp), color = tint, strokeWidth = 2.dp)
+            RefreshStatus.Updated -> Icon(Icons.Default.Check, null, tint = tint)
+            RefreshStatus.Stale -> Icon(Icons.Default.Warning, null, tint = Color(0xFFFFC107))
+            RefreshStatus.Failed -> Icon(Icons.Default.Warning, null, tint = Color(0xFFFF5252))
+            RefreshStatus.Idle -> Icon(Icons.Default.Refresh, null, tint = tint)
+        }
+    }
+}
 
 @Composable
 fun SettingsMenu(

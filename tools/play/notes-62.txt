@@ -1,0 +1,4 @@
+• Refresh track info, queue and history without changing stations. The app also checks for updates when you return.
+• See when a refresh succeeds or when previous track info is still showing.
+• Tap a queue or history entry to read long titles. Lists now use the full width in landscape.
+• Open the official web player, studio and About page from the menu.

@@ -2,7 +2,7 @@ package dk.Android.Cpmonster.StreamPlayer.data
 
 import dk.Android.Cpmonster.StreamPlayer.util.StreamLog
 import dk.Android.Cpmonster.StreamPlayer.util.TimeUtils
-import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -19,7 +19,7 @@ class StationDataFetcher(private val client: OkHttpClient = OkHttpClient()) {
     companion object {
         private val mutex = Mutex()
         private val cache = mutableMapOf<Int, CachedResponse>()
-        private val inFlightRequests = mutableMapOf<Int, Deferred<StationResponse>>()
+        private val fetchLocks = mutableMapOf<Int, Mutex>()
         private const val MIN_REFRESH_INTERVAL_MS = 8000L
 
         /** Artist per (station, track, album). GetHistory always sends "Artist": null, so we
@@ -36,33 +36,19 @@ class StationDataFetcher(private val client: OkHttpClient = OkHttpClient()) {
         val timestamp: Long
     )
 
-    suspend fun fetchMetadata(station: RadioStation, caller: String = "Unknown"): StationResponse =
+    suspend fun fetchMetadata(station: RadioStation, caller: String = "Unknown", forceRefresh: Boolean = false): StationResponse =
         withContext(Dispatchers.IO) {
-            // 1. Check Smart Cache
-            checkCache(station, caller)?.let { return@withContext it }
-
-            // 2. Check or Register In-Flight Request
-            val deferred = mutex.withLock {
-                inFlightRequests[station.id]?.let {
-                    StreamLog.d("StationDataFetcher", "[$caller] Waiting for in-flight request for ${station.name}")
-                    return@withLock it
+            // Serialize per station. A cancelled UI request must never poison service polling.
+            val lock = mutex.withLock { fetchLocks.getOrPut(station.id) { Mutex() } }
+            lock.withLock {
+                if (!forceRefresh) checkCache(station, caller)?.let { return@withContext it }
+                val result = executeNetworkFetch(station, caller)
+                ensureActive()
+                mutex.withLock {
+                    cache[station.id] = CachedResponse(result, System.currentTimeMillis())
                 }
-                
-                // If not in-flight, start a new one
-                val newDeferred = async {
-                    val result = executeNetworkFetch(station, caller)
-                    
-                    mutex.withLock {
-                        cache[station.id] = CachedResponse(result, System.currentTimeMillis())
-                        inFlightRequests.remove(station.id)
-                    }
-                    result
-                }
-                inFlightRequests[station.id] = newDeferred
-                newDeferred
+                result
             }
-
-            deferred.await()
         }
 
     private suspend fun checkCache(station: RadioStation, caller: String): StationResponse? {
@@ -121,7 +107,7 @@ class StationDataFetcher(private val client: OkHttpClient = OkHttpClient()) {
         }
         
         // 3. Merge Logic
-        val finalNowPlaying = mergeMetadata(station, apiNp, htmlResponse?.nowPlaying, caller)
+        val finalNowPlaying = mergeMetadata(station, apiNp, htmlResponse?.nowPlaying)
         val finalQueue = mergeLists(apiQ, htmlResponse?.queue ?: emptyList())
         var finalHistory = mergeLists(apiH, htmlResponse?.history ?: emptyList())
 
@@ -135,6 +121,15 @@ class StationDataFetcher(private val client: OkHttpClient = OkHttpClient()) {
             fetchHtml(station)?.let { html ->
                 rememberArtists(station, html.history + html.queue)
                 finalHistory = fillArtists(station, finalHistory)
+            }
+        }
+
+        // Stability Fallback: If both sources failed, retain last known good
+        if (finalNowPlaying == null) {
+            val lastGood = mutex.withLock { cache[station.id]?.response?.nowPlaying }
+            if (lastGood != null && lastGood.artist.isNotBlank()) {
+                StreamLog.w("StationDataFetcher", "[$caller] Using last known good metadata fallback")
+                return@coroutineScope StationResponse(lastGood.copy(timeLeft = "0"), finalQueue, finalHistory, usingLastKnown = true)
             }
         }
 
@@ -176,16 +171,15 @@ class StationDataFetcher(private val client: OkHttpClient = OkHttpClient()) {
         }.getOrNull()
     }
 
-    private suspend fun mergeMetadata(
+    private fun mergeMetadata(
         station: RadioStation,
         api: NowPlayingMetadata?,
-        html: NowPlayingMetadata?,
-        caller: String
+        html: NowPlayingMetadata?
     ): NowPlayingMetadata? {
         var merged = api
 
         if (merged == null || merged.artist.isBlank()) {
-            merged = html
+            merged = html ?: api
         } else {
             // Supplement SOAP with HTML data if SOAP is incomplete or has a generic logo
             if (merged.timeLeft.isBlank() || merged.timeLeft == "0") {
@@ -198,15 +192,6 @@ class StationDataFetcher(private val client: OkHttpClient = OkHttpClient()) {
             val htmlCover = html?.coverUrl
             if (!htmlCover.isNullOrBlank() && (merged.coverUrl.isNullOrBlank() || isGenericLogo(merged.coverUrl, station))) {
                 merged = merged.copy(coverUrl = htmlCover)
-            }
-        }
-
-        // Stability Fallback: If both sources failed, retain last known good
-        if (merged == null || merged.artist.isBlank()) {
-            val lastGood = mutex.withLock { cache[station.id]?.response?.nowPlaying }
-            if (lastGood != null && lastGood.artist.isNotBlank()) {
-                StreamLog.w("StationDataFetcher", "[$caller] Using last known good metadata fallback")
-                return lastGood
             }
         }
 
